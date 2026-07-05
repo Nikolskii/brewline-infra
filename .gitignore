@@ -1,0 +1,13 @@
+# секреты и локальный конфиг — НИКОГДА в публичный репо
+.env
+.env.local
+*.env
+
+# kube / деплой-секреты
+kubeconfig
+*.kubeconfig
+*.pem
+*.key
+
+# мусор ОС
+.DS_Store
