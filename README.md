@@ -29,6 +29,46 @@ Dockerfile и Helm chart каждого сервиса живут **в его с
 Пока один компонент — **`docker-compose` с MongoDB** для локального запуска backend + display.
 Всё про k3s/Helm — следующий срез (деплой).
 
+## Запуск локальной среды
+
+Поднимает MongoDB + backend (в dev-режиме, с hot-reload) одной командой.
+
+**Требования:**
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (запущен).
+- Репозитории лежат рядом в одной папке:
+  ```
+  Brewline/
+  ├── brewline-backend/
+  └── brewline-infra/   ← вы здесь
+  ```
+  (`docker-compose.yml` ссылается на `../brewline-backend`.)
+
+**Запуск** (из папки `brewline-infra`):
+```bash
+docker compose up --build      # первый раз — со сборкой образа
+docker compose up              # последующие запуски
+```
+
+Что поднимется:
+
+| Сервис  | Адрес                          | Назначение              |
+|---------|--------------------------------|-------------------------|
+| backend | http://localhost:3000          | API (`/health` — проверка) |
+| mongo   | `mongodb://localhost:27017`    | БД (для Compass/mongosh) |
+
+**Проверка:**
+```bash
+curl http://localhost:3000/health   # {"status":"ok"}
+```
+
+**Hot-reload:** правишь код в `brewline-backend/src` — backend перезапускается автоматически, пересобирать образ не нужно.
+
+**Остановка:**
+```bash
+docker compose down       # остановить (данные Mongo сохранятся)
+docker compose down -v    # + удалить данные Mongo (том mongo-data)
+```
+
 ## 🔒 Безопасность
 
 Секреты (пароли БД, `KUBECONFIG`, ключи) **никогда не коммитятся** — только `.env.example` и плейсхолдеры,

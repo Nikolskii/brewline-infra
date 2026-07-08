@@ -11,3 +11,5 @@ kubeconfig
 
 # мусор ОС
 .DS_Store
+
+.idea

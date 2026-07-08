@@ -1,0 +1,42 @@
+# Локальная среда разработки Brewline: MongoDB + backend (dev-режим, hot-reload).
+# Запуск из папки brewline-infra:  docker compose up
+#
+# ВАЖНО: предполагается, что репозитории лежат рядом:
+#   ~/Projects/Brewline/brewline-backend
+#   ~/Projects/Brewline/brewline-infra   (мы здесь)
+# Поэтому build.context ссылается на ../brewline-backend.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017' # проброс наружу — чтобы подключаться с хоста (Compass/mongosh)
+    volumes:
+      - mongo-data:/data/db # данные переживают перезапуск контейнера
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../brewline-backend
+      target: dev # собираем dev-стадию Dockerfile (tsx watch)
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+      # Хост базы = имя сервиса 'mongo' (compose-сеть), а не localhost.
+      MONGO_URL: mongodb://mongo:27017/brewline
+    volumes:
+      - ../brewline-backend:/app # код с хоста → hot-reload
+      - /app/node_modules # node_modules из образа (linux), НЕ с хоста (darwin)
+    depends_on:
+      mongo:
+        condition: service_healthy # ждём готовности базы, а не просто старта
+
+volumes:
+  mongo-data:
