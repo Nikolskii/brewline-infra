@@ -63,6 +63,13 @@ curl http://localhost:3000/health   # {"status":"ok"}
 
 **Hot-reload:** правишь код в `brewline-backend/src` — backend перезапускается автоматически, пересобирать образ не нужно.
 
+**⚠️ Если изменились зависимости backend** (`package.json`): пересоберите образ **и пересоздайте анонимные тома**.
+`node_modules` живёт в анонимном томе, который переживает пересоздание контейнера и перекроет свежий слой образа — сервис упадёт с `ERR_MODULE_NOT_FOUND`.
+```bash
+docker compose build backend
+docker compose up -d -V     # -V = --renew-anon-volumes
+```
+
 **Остановка:**
 ```bash
 docker compose down       # остановить (данные Mongo сохранятся)
