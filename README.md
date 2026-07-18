@@ -15,66 +15,17 @@
 
 ## Роль этого репозитория
 
-Всё **разделяемое между сервисами** и не принадлежащее ни одному из них по отдельности:
+Всё **разделяемое между сервисами и кластером** и не принадлежащее ни одному сервису по отдельности:
 
-- **MongoDB** — база трактуется как инфраструктура кластера, а не часть backend-репо.
-- **`docker-compose`** для локальной разработки (поднять зависимости одной командой).
-- Позже — деплой: cluster-issuer (Let's Encrypt), общие манифесты **k3s / Helm**, ingress'ы дашбордов.
+- **Прод/кластерный MongoDB** — база как инфраструктура кластера (срез 2).
+- Деплой: cluster-issuer (Let's Encrypt), общие манифесты **k3s / Helm**, ingress'ы дашбордов.
 
 Паттерн деплоя проекта: `Docker → GHCR → k3s → Helm → Nginx Ingress → cert-manager`.
 Dockerfile и Helm chart каждого сервиса живут **в его собственном репо**; здесь — только общекластерное.
 
-## Инкремент 1
-
-Пока один компонент — **`docker-compose` с MongoDB** для локального запуска backend + display.
-Всё про k3s/Helm — следующий срез (деплой).
-
-## Запуск локальной среды
-
-Поднимает MongoDB + backend (в dev-режиме, с hot-reload) одной командой.
-
-**Требования:**
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (запущен).
-- Репозитории лежат рядом в одной папке:
-  ```
-  Brewline/
-  ├── brewline-backend/
-  └── brewline-infra/   ← вы здесь
-  ```
-  (`docker-compose.yml` ссылается на `../brewline-backend`.)
-
-**Запуск** (из папки `brewline-infra`):
-```bash
-docker compose up --build      # первый раз — со сборкой образа
-docker compose up              # последующие запуски
-```
-
-Что поднимется:
-
-| Сервис  | Адрес                          | Назначение              |
-|---------|--------------------------------|-------------------------|
-| backend | http://localhost:3000          | API (`/health` — проверка) |
-| mongo   | `mongodb://localhost:27017`    | БД (для Compass/mongosh) |
-
-**Проверка:**
-```bash
-curl http://localhost:3000/health   # {"status":"ok"}
-```
-
-**Hot-reload:** правишь код в `brewline-backend/src` — backend перезапускается автоматически, пересобирать образ не нужно.
-
-**⚠️ Если изменились зависимости backend** (`package.json`): пересоберите образ **и пересоздайте анонимные тома**.
-`node_modules` живёт в анонимном томе, который переживает пересоздание контейнера и перекроет свежий слой образа — сервис упадёт с `ERR_MODULE_NOT_FOUND`.
-```bash
-docker compose build backend
-docker compose up -d -V     # -V = --renew-anon-volumes
-```
-
-**Остановка:**
-```bash
-docker compose down       # остановить (данные Mongo сохранятся)
-docker compose down -v    # + удалить данные Mongo (том mongo-data)
-```
+> **Локальная разработка (dev-стек)** переехала в `brewline-backend` (`docker compose up` там):
+> dev-Mongo + backend с hot-reload логично живут рядом с исходником, без связи по файловым путям между репо.
+> `brewline-infra` — про **кластер/прод**, не про локалку.
 
 ## 🔒 Безопасность
 
@@ -91,4 +42,4 @@ docker compose down -v    # + удалить данные Mongo (том mongo-da
 
 ## Статус
 
-🚧 В активной разработке.
+Наполнится на **срезе 2** (деплой в k3s). Пока — плейсхолдер с планом; локальная разработка — в `brewline-backend`.
